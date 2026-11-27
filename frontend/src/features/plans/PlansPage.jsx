@@ -3,11 +3,9 @@ import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import { useAuth } from '../auth/AuthContext';
 
-/** Pricing & subscription page (Phase 2). Uses Razorpay Checkout if keys are
- *  configured on the backend; otherwise runs a clearly-labelled mock checkout
- *  for local testing. */
+/** Pricing & subscription page (Phase 2). Paid plans require Razorpay checkout. */
 export default function PlansPage() {
-  const { user, setUser } = useAuth();
+  const { user } = useAuth();
   const [plans, setPlans] = useState([]);
   const [gatewayReady, setGatewayReady] = useState(false);
   const [current, setCurrent] = useState(null);
@@ -39,41 +37,36 @@ export default function PlansPage() {
         return;
       }
 
+      if (!gatewayReady) {
+        throw new Error('Online payments are not available right now.');
+      }
+
       const res = await api.post('/subscriptions', { plan_slug: plan.slug });
       const order = res.data.order;
 
-      if (gatewayReady && window.Razorpay) {
-        // Real Razorpay checkout
-        const rz = new window.Razorpay({
-          key: order.key_id,
-          amount: order.amount,
-          currency: order.currency,
-          name: '100Acres',
-          description: `${plan.name} plan subscription`,
-          order_id: order.order_id,
-          handler: async (rzs) => {
-            await api.post('/subscriptions/confirm', {
-              plan_slug: plan.slug,
-              order_id: order.order_id,
-              payment_id: rzs.razorpay_payment_id,
-              signature: rzs.razorpay_signature,
-            });
-            setMessage(`${plan.name} plan activated!`);
-            load();
-          },
-        });
-        rz.open();
-      } else {
-        // Mock checkout (dev only)
-        const ok = window.confirm(
-          `DEV MOCK CHECKOUT\n\nPlan: ${plan.name} — ₹${plan.price}\nOrder: ${order.order_id}\n\nConfirm to simulate a successful payment.`
-        );
-        if (ok) {
-          await api.post('/subscriptions/confirm', { plan_slug: plan.slug, order_id: order.order_id });
-          setMessage(`${plan.name} plan activated! (mock payment)`);
-          load();
-        }
+      if (!window.Razorpay) {
+        throw new Error('Payment checkout could not be loaded. Please try again later.');
       }
+
+      const rz = new window.Razorpay({
+        key: order.key_id,
+        amount: order.amount,
+        currency: order.currency,
+        name: '100Acres',
+        description: `${plan.name} plan subscription`,
+        order_id: order.order_id,
+        handler: async (rzs) => {
+          await api.post('/subscriptions/confirm', {
+            plan_slug: plan.slug,
+            order_id: order.order_id,
+            payment_id: rzs.razorpay_payment_id,
+            signature: rzs.razorpay_signature,
+          });
+          setMessage(`${plan.name} plan activated!`);
+          load();
+        },
+      });
+      rz.open();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -121,10 +114,10 @@ export default function PlansPage() {
                   </ul>
                   <button
                     className={`btn mt-auto ${isCurrent ? 'btn-outline-secondary' : 'btn-brand'}`}
-                    disabled={isCurrent || busyPlan === p.slug || !isAdvertiser}
+                    disabled={isCurrent || busyPlan === p.slug || !isAdvertiser || (Number(p.price) > 0 && !gatewayReady)}
                     onClick={() => subscribe(p)}
                   >
-                    {isCurrent ? '✓ Current plan' : busyPlan === p.slug ? 'Processing…' : Number(p.price) === 0 ? 'Activate Free' : 'Subscribe'}
+                    {isCurrent ? '✓ Current plan' : busyPlan === p.slug ? 'Processing…' : Number(p.price) === 0 ? 'Activate Free' : !gatewayReady ? 'Payments unavailable' : 'Subscribe'}
                   </button>
                 </div>
               </div>
@@ -135,7 +128,7 @@ export default function PlansPage() {
 
       {!gatewayReady && (
         <div className="alert alert-light border small">
-          ℹ️ Razorpay keys are not configured — payments run in <span className="fw-semibold">mock mode</span> for local testing.
+          ℹ️ Paid plans are temporarily unavailable because online payments are not configured.
           Add <code>RAZORPAY_KEY_ID</code> / <code>RAZORPAY_KEY_SECRET</code> to <code>backend/.env</code> to enable live checkout.
         </div>
       )}

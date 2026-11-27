@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Plan;
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BillingController extends Controller
 {
@@ -26,7 +27,11 @@ class BillingController extends Controller
     /** GET /my/subscription */
     public function mySubscription(Request $request)
     {
-        $sub = $request->user()->subscriptions()->with('plan')->latest()->first();
+        $sub = $request->user()->subscriptions()
+            ->whereIn('status', ['active', 'expired'])
+            ->with('plan')
+            ->latest()
+            ->first();
         $payments = Payment::whereHas('subscription', fn ($q) => $q->where('user_id', $request->user()->id))
             ->latest()->limit(10)->get(['id', 'amount', 'status', 'gateway_ref', 'paid_at']);
 
@@ -38,7 +43,7 @@ class BillingController extends Controller
     {
         $request->validate(['plan_slug' => ['required', 'exists:plans,slug']]);
 
-        $plan = Plan::where('slug', $request->plan_slug)->where('is_active', true)->first();
+        $plan = Plan::where('slug', $request->plan_slug)->where('is_active', true)->firstOrFail();
 
         // Free plan: activate immediately, no payment
         if ((float) $plan->price === 0.0) {
@@ -57,22 +62,69 @@ class BillingController extends Controller
     {
         $request->validate([
             'plan_slug' => ['required', 'exists:plans,slug'],
-            'order_id' => ['required', 'string'],
-            'payment_id' => ['nullable', 'string'],
-            'signature' => ['nullable', 'string'],
+            'order_id' => ['required', 'string', 'max:100', 'regex:/^order_[A-Za-z0-9]+$/'],
+            'payment_id' => ['required', 'string', 'max:100', 'regex:/^pay_[A-Za-z0-9]+$/'],
+            'signature' => ['required', 'string', 'max:255'],
         ]);
 
-        $plan = Plan::where('slug', $request->plan_slug)->firstOrFail();
+        abort_unless($this->payments->configured(), 503, 'Online payments are not configured.');
 
-        if ($this->payments->configured()) {
+        $plan = Plan::where('slug', $request->plan_slug)->where('is_active', true)->firstOrFail();
+        $payment = Payment::where('gateway', 'razorpay')
+            ->where('gateway_ref', $request->order_id)
+            ->with('subscription')
+            ->firstOrFail();
+        $subscription = $payment->subscription;
+        abort_unless(
+            $subscription
+                && $subscription->user_id === $request->user()->id
+                && $subscription->plan_id === $plan->id
+                && in_array($subscription->status, ['cancelled', 'active'], true)
+                && in_array($payment->status, ['created', 'paid'], true),
+            403,
+            'This payment order does not belong to this account and plan.'
+        );
+
+        abort_unless(
+            $this->payments->verifySignature($request->order_id, $request->payment_id, $request->signature),
+            400,
+            'Payment signature verification failed.'
+        );
+        abort_unless(
+            $this->payments->verifyCapturedPayment(
+                $request->order_id,
+                $request->payment_id,
+                (int) round((float) $plan->price * 100)
+            ),
+            400,
+            'The payment is not captured for this order and plan.'
+        );
+
+        $sub = DB::transaction(function () use ($payment, $plan, $request) {
+            $lockedPayment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            $lockedSubscription = $lockedPayment->subscription()->lockForUpdate()->firstOrFail();
+
             abort_unless(
-                $this->payments->verifySignature($request->order_id, $request->payment_id, $request->signature),
-                400,
-                'Payment signature verification failed.'
+                $lockedSubscription->user_id === $request->user()->id
+                    && $lockedSubscription->plan_id === $plan->id
+                    && in_array($lockedPayment->status, ['created', 'paid'], true),
+                409,
+                'This payment order has already been processed.'
             );
-        }
 
-        $sub = $this->payments->activate($request->user(), $plan, $request->payment_id ?? $request->order_id);
+            if ($lockedSubscription->status !== 'active') {
+                $now = now();
+                $lockedSubscription->update([
+                    'status' => 'active',
+                    'starts_at' => $now,
+                    'ends_at' => $now->copy()->addDays($plan->validity_days),
+                ]);
+            }
+
+            $lockedPayment->update(['status' => 'paid', 'paid_at' => $lockedPayment->paid_at ?? now()]);
+
+            return $lockedSubscription;
+        });
 
         return $this->ok(['subscription' => $sub->load('plan')], 'Subscription activated!');
     }
@@ -81,18 +133,16 @@ class BillingController extends Controller
     public function webhook(Request $request)
     {
         $secret = config('services.razorpay.webhook_secret');
-        if ($secret) {
-            $expected = hash_hmac('sha256', $request->getContent(), $secret);
-            abort_unless(hash_equals($expected, $request->header('X-Razorpay-Signature', '')), 400, 'Invalid webhook signature.');
-        }
+        abort_unless($secret, 503, 'Payment webhook is not configured.');
+        $expected = hash_hmac('sha256', $request->getContent(), $secret);
+        abort_unless(hash_equals($expected, $request->header('X-Razorpay-Signature', '')), 400, 'Invalid webhook signature.');
 
         $event = $request->input('event');
         $payload = $request->input('payload.payment.entity', []);
 
-        if ($event === 'payment.captured' && ! empty($payload['id'])) {
-            // Mark any matching payment record paid (subscription activation is
-            // done in confirm() for the SPA flow; webhook is the safety net).
-            Payment::where('gateway_ref', $payload['id'])
+        if ($event === 'payment.captured' && ! empty($payload['id']) && ! empty($payload['order_id'])) {
+            Payment::where('gateway_ref', $payload['order_id'])
+                ->where('amount', (float) ($payload['amount'] ?? 0) / 100)
                 ->where('status', 'created')
                 ->update(['status' => 'paid', 'paid_at' => now()]);
         }

@@ -19,6 +19,60 @@ body {
 
 a { text-decoration: none; }
 
+@media (max-width: 991.98px) {
+  .navbar {
+    position: relative;
+  }
+  .navbar-collapse.show {
+    position: absolute;
+    top: 100%;
+    left: 0.75rem;
+    right: 0.75rem;
+    z-index: 1050;
+    margin: 0;
+    padding: 1rem;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 0 0 10px 10px;
+    box-shadow: 0 12px 30px rgba(9, 25, 51, .18);
+  }
+  .navbar-collapse.show .navbar-nav {
+    margin-bottom: .75rem !important;
+  }
+  .navbar-collapse.show .btn {
+    margin-bottom: .5rem;
+  }
+  .navbar-collapse.show .btn:last-child {
+    margin-bottom: 0;
+  }
+  .navbar-collapse.show .btn-brand,
+  .navbar-collapse.show .btn-outline-primary {
+    display: block;
+    width: 100%;
+  }
+}
+
+.password-input .form-control {
+  border-right: 0;
+}
+.password-input .password-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-color: #dee2e6;
+  color: #6c757d;
+  background: #fff;
+  padding-left: .75rem;
+  padding-right: .75rem;
+}
+.password-input .password-toggle:hover,
+.password-input .password-toggle:focus {
+  color: var(--brand);
+  background: var(--brand-light);
+  border-color: #86b7fe;
+  box-shadow: none;
+}
+
 .brand-logo {
   display: block;
   width: auto;
@@ -320,3 +374,38 @@ footer.site-footer a:hover { color: #fff; }
     top: 0;
     z-index: 9999 !important;
 }
+
+/* Floating WhatsApp button (bottom-right on every page) */
+.wa-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: #fff !important;
+  background: #25d366;
+  box-shadow: 0 6px 20px rgba(37, 211, 102, .45);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.wa-fab:hover {
+  transform: scale(1.08);
+  color: #fff;
+  box-shadow: 0 8px 26px rgba(37, 211, 102, .6);
+}
+.wa-fab svg { display: block; }
+
+/* Legal pages (Privacy / Terms) */
+.legal-page h2 { font-size: 1.1rem; font-weight: 700; margin-top: 1.75rem; color: var(--brand-dark); }
+.legal-page p, .legal-page li { color: #41506a; line-height: 1.7; }
+.legal-page a { color: var(--brand); }
+
+/* About page icon tiles reuse .tile — ensure consistent padding */
+.tile { padding: 1.1rem; }
+.tile h3 { margin: .4rem 0 .35rem; }
+.small { font-size: 14px; }
+.small li { margin-bottom: 5px; }

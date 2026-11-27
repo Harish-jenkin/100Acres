@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
+import PasswordInput from '../../components/common/PasswordInput';
 
 const ROLES = [
   { value: 'buyer', label: 'Buyer / Tenant', hint: 'Search & contact properties' },
@@ -82,11 +83,11 @@ export default function Register() {
             <div className="row">
               <div className="col-md-6 mb-2">
                 <label className="form-label small fw-semibold">Password</label>
-                <input type="password" className="form-control" required minLength={8} value={form.password} onChange={(e) => set('password', e.target.value)} />
+                <PasswordInput required minLength={8} value={form.password} onChange={(e) => set('password', e.target.value)} />
               </div>
               <div className="col-md-6 mb-2">
                 <label className="form-label small fw-semibold">Confirm password</label>
-                <input type="password" className="form-control" required value={form.password_confirmation} onChange={(e) => set('password_confirmation', e.target.value)} />
+                <PasswordInput required value={form.password_confirmation} onChange={(e) => set('password_confirmation', e.target.value)} />
               </div>
             </div>
             <div className="form-check mb-3">

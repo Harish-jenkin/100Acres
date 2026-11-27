@@ -93,7 +93,13 @@ class SeoMetaController extends Controller
         }
 
         if ($jsonLd) {
-            $tags .= "\n<script type=\"application/ld+json\">" . json_encode($jsonLd, JSON_UNESCAPED_SLASHES) . '</script>';
+            $jsonFlags = JSON_UNESCAPED_SLASHES
+                | JSON_HEX_TAG
+                | JSON_HEX_AMP
+                | JSON_HEX_APOS
+                | JSON_HEX_QUOT
+                | JSON_THROW_ON_ERROR;
+            $tags .= "\n<script type=\"application/ld+json\">" . json_encode($jsonLd, $jsonFlags) . '</script>';
         }
 
         // Inject into the SPA shell: swap the shell's <title>…</title> and

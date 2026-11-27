@@ -53,6 +53,7 @@ class MediaController extends Controller
 
         $media = PropertyMedia::create([
             'property_id' => $property?->id,
+            'uploaded_by' => $request->user()->id,
             'type' => $type,
             'disk_path' => $stored['disk_path'],
             'original_name' => $file->getClientOriginalName(),
@@ -73,7 +74,13 @@ class MediaController extends Controller
 
     public function destroy(Request $request, PropertyMedia $media, MediaService $mediaService)
     {
-        abort_unless($media->property_id === null || $media->property->user_id === $request->user()->id, 403);
+        $userId = $request->user()->id;
+        abort_unless(
+            $media->property_id === null
+                ? $media->uploaded_by === $userId
+                : $media->property->user_id === $userId,
+            403
+        );
 
         $mediaService->deleteAll($media);
 
@@ -91,6 +98,7 @@ class MediaController extends Controller
         ]);
 
         PropertyMedia::whereIntegerInRaw('id', $request->media_ids)
+            ->where('uploaded_by', $request->user()->id)
             ->whereNull('property_id')
             ->update(['property_id' => $property->id]);
 

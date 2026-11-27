@@ -73,6 +73,7 @@ class PropertyWizardService
         } elseif ($step === 6) { // media attach/detach
             if (! empty($data['media_ids'])) {
                 PropertyMedia::whereIntegerInRaw('id', $data['media_ids'])
+                    ->where('uploaded_by', $property->user_id)
                     ->whereNull('property_id')->update(['property_id' => $property->id]);
             }
             if (! empty($data['remove_media_ids'])) {

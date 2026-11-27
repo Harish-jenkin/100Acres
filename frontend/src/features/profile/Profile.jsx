@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
 import { useAuth } from '../auth/AuthContext';
+import PasswordInput from '../../components/common/PasswordInput';
 
 export default function Profile() {
   const { user, setUser } = useAuth();
@@ -118,13 +119,13 @@ export default function Profile() {
           <h5 className="fw-semibold mb-3">Change password</h5>
           <div className="row g-3">
             <div className="col-md-4">
-              <input type="password" className="form-control" placeholder="Current password" required value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} />
+              <PasswordInput placeholder="Current password" required value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} />
             </div>
             <div className="col-md-4">
-              <input type="password" className="form-control" placeholder="New password" required minLength={8} value={pw.password} onChange={(e) => setPw({ ...pw, password: e.target.value })} />
+              <PasswordInput placeholder="New password" required minLength={8} value={pw.password} onChange={(e) => setPw({ ...pw, password: e.target.value })} />
             </div>
             <div className="col-md-4">
-              <input type="password" className="form-control" placeholder="Confirm new password" required value={pw.password_confirmation} onChange={(e) => setPw({ ...pw, password_confirmation: e.target.value })} />
+              <PasswordInput placeholder="Confirm new password" required value={pw.password_confirmation} onChange={(e) => setPw({ ...pw, password_confirmation: e.target.value })} />
             </div>
           </div>
           <div className="d-flex gap-2 mt-3">

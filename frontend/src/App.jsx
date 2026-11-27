@@ -21,6 +21,10 @@ import Notifications from './features/notifications/Notifications';
 import Profile from './features/profile/Profile';
 import PlansPage from './features/plans/PlansPage';
 import PlaceLanding from './features/search/PlaceLanding';
+import About from './features/pages/About';
+import Contact from './features/pages/Contact';
+import Privacy from './features/pages/Privacy';
+import Terms from './features/pages/Terms';
 
 function RequireAuth({ children, roles }) {
   const { user, loading } = useAuth();
@@ -72,6 +76,12 @@ export default function App() {
               <Route path="reports" element={<AdminReports />} />
               <Route path="exports" element={<AdminExports />} />
             </Route>
+
+            {/* Static pages */}
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
 
             {/* Phase 2: subscription plans & payments */}
             <Route path="/plans" element={<RequireAuth><PlansPage /></RequireAuth>} />

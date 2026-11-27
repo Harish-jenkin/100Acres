@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
+import PasswordInput from '../../components/common/PasswordInput';
 
 export default function Login() {
   const { login } = useAuth();
@@ -37,7 +38,7 @@ export default function Login() {
             </div>
             <div className="mb-3">
               <label className="form-label small fw-semibold">Password</label>
-              <input type="password" className="form-control" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+              <PasswordInput required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
             </div>
             <button className="btn btn-brand w-100" disabled={busy}>{busy ? 'Signing in…' : 'Login'}</button>
           </form>

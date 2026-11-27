@@ -12,7 +12,11 @@ class NotificationController extends Controller
         $notifications = $request->user()->notifications()
             ->paginate(min($request->input('per_page', 20), 50));
 
-        return $this->paginated($notifications, \App\Http\Resources\NotificationResource::class);
+        return $this->paginated(
+            $notifications,
+            \App\Http\Resources\NotificationResource::class,
+            extraMeta: ['unread_count' => $request->user()->unreadNotifications()->count()]
+        );
     }
 
     public function markRead(Request $request, string $id)

@@ -36,20 +36,20 @@ trait ApiResponse
     }
 
     /** Paginated payload using Laravel paginator meta. */
-    protected function paginated($paginator, string $resourceClass, string $message = 'OK'): JsonResponse
+    protected function paginated($paginator, string $resourceClass, string $message = 'OK', array $extraMeta = []): JsonResponse
     {
         return response()->json([
             'success' => true,
             'message' => $message,
             'data' => $resourceClass::collection($paginator->items())->resolve(),
-            'meta' => [
+            'meta' => array_merge([
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
                 'per_page' => $paginator->perPage(),
                 'total' => $paginator->total(),
                 'from' => $paginator->firstItem(),
                 'to' => $paginator->lastItem(),
-            ],
+            ], $extraMeta),
         ]);
     }
 }

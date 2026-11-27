@@ -14,7 +14,10 @@ class DatabaseSeeder extends Seeder
             IndiaPincodeSeeder::class,
             GroupCategorySeeder::class,
             PlanSeeder::class,
+            DemoUserSeeder::class,
             DemoPropertySeeder::class,
+            DemoPropertyDetailsSeeder::class,
+            DemoNotificationSeeder::class,
         ]);
     }
 }
